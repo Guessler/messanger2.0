@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import * as dotenv from 'dotenv';
 import helmet from 'helmet';
 import csurf from 'csurf';
+import { Request, Response, NextFunction } from 'express';
 
 async function bootstrap() {
   dotenv.config();
@@ -14,15 +15,16 @@ async function bootstrap() {
 
   app.use(cookieParser());
 
-  app.use(
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === '/api/auth/refresh') return next();
     csurf({
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
       },
-    }),
-  );
+    })(req as any, res as any, next);
+  });
 
   app.enableCors({
     origin: process.env.CLIENT_URL || 'http://localhost:3001',

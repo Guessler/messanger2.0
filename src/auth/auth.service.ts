@@ -185,24 +185,27 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const payload = this.jwtService.verify<JwtPayload>(access_token, {
-      secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
-    });
+    try {
+      const payload = this.jwtService.verify<JwtPayload>(access_token, {
+        secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
+      });
+      const user = await this.userRepository.findOne({
+        where: { id: payload.sub },
+      });
 
-    const user = await this.userRepository.findOne({
-      where: { id: payload.sub },
-    });
+      if (!user) {
+        throw new UnauthorizedException();
+      }
 
-    if (!user) {
-      throw new UnauthorizedException();
+      return {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name,
+      };
+    } catch (err) {
+      throw new UnauthorizedException('Invalid or expired access token');
     }
-
-    return {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      name: user.name,
-    };
   }
 
   async changePassword(
@@ -214,54 +217,58 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const payload = this.jwtService.verify<JwtPayload>(access_token, {
-      secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
-    });
+    try {
+      const payload = this.jwtService.verify<JwtPayload>(access_token, {
+        secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
+      });
 
-    const user = await this.userRepository.findOne({
-      where: { id: payload.sub },
-    });
+      const user = await this.userRepository.findOne({
+        where: { id: payload.sub },
+      });
 
-    if (!user) {
-      throw new UnauthorizedException();
+      if (!user) {
+        throw new UnauthorizedException();
+      }
+
+      if (user.password === null) {
+        throw new UnauthorizedException('No password set for this account');
+      }
+
+      const isValid = await bcrypt.compare(dto.oldPassword, user.password);
+
+      if (!isValid) {
+        throw new UnauthorizedException('Invalid current password');
+      }
+
+      const hashedPassword = await bcrypt.hash(dto.password, 7);
+
+      user.password = hashedPassword;
+
+      user.refreshToken = null;
+
+      await this.userRepository.save(user);
+
+      res.clearCookie('access_token', {
+        httpOnly: true,
+        secure: this.configService.get('NODE_ENV') === 'production',
+        sameSite: 'lax',
+      });
+
+      res.clearCookie('refresh_token', {
+        httpOnly: true,
+        secure: this.configService.get('NODE_ENV') === 'production',
+        sameSite: 'lax',
+      });
+
+      return {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+      };
+    } catch (err) {
+      throw new UnauthorizedException('Invalid or expired access token');
     }
-
-    if (user.password === null) {
-      throw new UnauthorizedException('No password set for this account');
-    }
-
-    const isValid = await bcrypt.compare(dto.oldPassword, user.password);
-
-    if (!isValid) {
-      throw new UnauthorizedException('Invalid current password');
-    }
-
-    const hashedPassword = await bcrypt.hash(dto.password, 7);
-
-    user.password = hashedPassword;
-
-    user.refreshToken = null;
-
-    await this.userRepository.save(user);
-
-    res.clearCookie('access_token', {
-      httpOnly: true,
-      secure: this.configService.get('NODE_ENV') === 'production',
-      sameSite: 'lax',
-    });
-
-    res.clearCookie('refresh_token', {
-      httpOnly: true,
-      secure: this.configService.get('NODE_ENV') === 'production',
-      sameSite: 'lax',
-    });
-
-    return {
-      id: user.id,
-      name: user.name,
-      username: user.username,
-      email: user.email,
-    };
   }
 
   async refresh(token: string, response: Response) {
@@ -269,39 +276,43 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const payload = this.jwtService.verify<JwtPayload>(token, {
-      secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-    });
+    try {
+      const payload = this.jwtService.verify<JwtPayload>(token, {
+        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+      });
 
-    const user = await this.userRepository.findOne({
-      where: { id: payload.sub },
-    });
+      const user = await this.userRepository.findOne({
+        where: { id: payload.sub },
+      });
 
-    if (!user) {
-      throw new UnauthorizedException();
+      if (!user) {
+        throw new UnauthorizedException();
+      }
+
+      if (token !== user.refreshToken) {
+        throw new UnauthorizedException();
+      }
+
+      const payloadData = { sub: user.id, username: user.username };
+
+      const accessToken = await this.jwtService.signAsync(payloadData, {
+        secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
+        expiresIn: '15m',
+      });
+
+      const newRefreshToken = await this.jwtService.signAsync(payloadData, {
+        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        expiresIn: '7d',
+      });
+      this.setAuthCookies(response, accessToken, newRefreshToken);
+
+      user.refreshToken = newRefreshToken;
+      await this.userRepository.save(user);
+
+      return { success: true };
+    } catch (err) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
     }
-
-    if (token !== user.refreshToken) {
-      throw new UnauthorizedException();
-    }
-
-    const payloadData = { sub: user.id, username: user.username };
-
-    const accessToken = await this.jwtService.signAsync(payloadData, {
-      secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
-      expiresIn: '15m',
-    });
-
-    const newRefreshToken = await this.jwtService.signAsync(payloadData, {
-      secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-      expiresIn: '7d',
-    });
-    this.setAuthCookies(response, accessToken, newRefreshToken);
-
-    user.refreshToken = newRefreshToken;
-    await this.userRepository.save(user);
-
-    return { success: true };
   }
 
   async logout(access_token: string, res: Response) {
