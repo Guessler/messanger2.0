@@ -7,6 +7,9 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { S3Module } from './s3/s3.module';
+import { RoomModule } from './room/room.module';
+import { MessageModule } from './message/message.module';
+import { MemberModule } from './member/member.module';
 import 'multer';
 @Module({
   imports: [
@@ -46,6 +49,9 @@ import 'multer';
     UserModule,
     AuthModule,
     S3Module,
+    MemberModule,
+    MessageModule,
+    RoomModule,
   ],
   providers: [
     {

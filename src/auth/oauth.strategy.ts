@@ -46,13 +46,12 @@ export class GoogleStrategy extends PassportStrategy(
       throw new Error('Google OAuth env variables are missing');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     super({
       clientID,
       clientSecret,
       callbackURL: 'http://localhost:3000/api/auth/google/callback',
       scope: ['email', 'profile'],
-    } as GoogleStrategyOptions);
+    });
   }
 
   validate(

@@ -180,6 +180,7 @@ export class AuthService {
 
     return { user: safeUser };
   }
+
   async me(access_token: string) {
     if (!access_token) {
       throw new UnauthorizedException();
