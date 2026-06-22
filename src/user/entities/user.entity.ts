@@ -6,8 +6,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Member } from 'src/member/entities/member.entity';
-import { Message } from 'src/message/entities/message.entity';
+import { Member } from '../../member/entities/member.entity';
+import { Message } from '../../message/entities/message.entity';
 
 @Entity()
 export class User {

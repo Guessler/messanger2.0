@@ -12,9 +12,9 @@ import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { User } from '../user/entities/user.entity';
-import { JwtPayload } from 'src/shared/jwt-payload';
+import { JwtPayload } from '../shared/jwt-payload';
 import { UpdateAuthDto } from './dto/update-auth.dto';
-import { S3Service } from 'src/s3/s3.service';
+import { S3Service } from '../s3/s3.service';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface OAuthProfile {

@@ -3,6 +3,8 @@ import { UserService } from './user.service';
 import type { Request } from 'express';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { SkipThrottle } from '@nestjs/throttler';
+import { ApiOkResponse } from '@nestjs/swagger';
+import { User } from './entities/user.entity';
 
 @Controller('user')
 export class UserController {
@@ -10,6 +12,7 @@ export class UserController {
 
   @Get('profile')
   @SkipThrottle()
+  @ApiOkResponse({ type: User })
   profile(@Req() req: Request) {
     return this.userService.profile(req?.cookies.access_token);
   }

@@ -5,8 +5,8 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { User } from 'src/user/entities/user.entity';
-import { Room } from 'src/room/entities/room.entity';
+import { User } from '../../user/entities/user.entity';
+import { Room } from '../../room/entities/room.entity';
 
 @Entity()
 export class Message {
